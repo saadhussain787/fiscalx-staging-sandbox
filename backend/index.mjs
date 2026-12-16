@@ -1226,25 +1226,7 @@ export const handler = async (event) => {
 
         if (data.action === "createBooking" || data.action === "submitBooking") {
             try {
-                const isPreDec15 = data.bookingDate && data.bookingDate <= "2026-12-15";
-                let meetingType = data.meetingType || "Microsoft Teams Video";
-
-                // In-office consultations are paused through December 15, 2026
-                if (isPreDec15) {
-                    if (meetingType.toLowerCase().includes("office")) {
-                        return { 
-                            statusCode: 400, 
-                            headers: headers, 
-                            body: JSON.stringify({ 
-                                status: "ERROR", 
-                                message: "In-office consultations are paused through December 15, 2026. Consultations during this period are conducted exclusively via Microsoft Teams." 
-                            }) 
-                        };
-                    }
-                    meetingType = "Microsoft Teams Video";
-                } else {
-                    if (!meetingType) meetingType = "Microsoft Teams Video";
-                }
+                const meetingType = data.meetingType || "Microsoft Teams Video";
                 data.meetingType = meetingType;
                 const isTeams = meetingType.toLowerCase().includes("teams");
 

@@ -66,14 +66,6 @@ layout: layout.html
             </div>
 
             <div class="p-6 sm:p-8 space-y-6">
-              <!-- OPERATIONAL ADVISORY BANNER -->
-              <div class="p-3.5 bg-blue-50/80 border border-blue-200/80 rounded-2xl flex items-start gap-3 text-xs text-blue-900 leading-relaxed">
-                <span class="text-base flex-shrink-0">ℹ️</span>
-                <div>
-                  <strong class="font-bold">Operational Notice:</strong> To accommodate intensive year-end file reviews, all advisory meetings with Wasim Kadri, CPA are being conducted <strong>exclusively via Microsoft Teams through December 15, 2026</strong>. In-office consultations resume for all bookings after December 15.
-                </div>
-              </div>
-
               <!-- STEP 1: Meeting Format -->
               <div>
                 <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">1. Choose Meeting Format</label>
@@ -81,8 +73,8 @@ layout: layout.html
                   <button type="button" id="type-teams" class="meeting-type-btn border-2 border-brand-500 bg-brand-50 text-brand-700 font-extrabold py-3 px-4 rounded-2xl text-xs transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer">
                     🎥 MS Teams Video (Online)
                   </button>
-                  <button type="button" id="type-office" class="meeting-type-btn border border-slate-200 bg-slate-100 text-slate-400 font-semibold py-3 px-4 rounded-2xl text-xs transition-all flex items-center justify-center gap-2 shadow-sm opacity-70">
-                    🏢 In-Office <span class="text-[10px] font-bold text-amber-700 bg-amber-100/90 px-2 py-0.5 rounded-full border border-amber-300">Paused until Dec 15</span>
+                  <button type="button" id="type-office" class="meeting-type-btn border border-slate-200 bg-white text-slate-700 hover:border-brand-500 font-bold py-3 px-4 rounded-2xl text-xs transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer">
+                    🏢 In-Office Consultation
                   </button>
                 </div>
               </div>
@@ -280,14 +272,6 @@ layout: layout.html
     btnTeams.addEventListener('click', () => updateMeetingType("Microsoft Teams", btnTeams, btnOffice));
     btnOffice.addEventListener('click', (e) => {
       e.preventDefault();
-      if (activeBookingDate && activeBookingDate <= '2026-12-15') {
-        alert("In-office visits are temporarily paused through December 15, 2026. Consultations during this period are held virtually via Microsoft Teams. Please select a date after December 15 for an in-office appointment.");
-        return;
-      }
-      if (!activeBookingDate) {
-        alert("Please select your desired consultation date first. In-office appointments are open for dates after December 15, 2026.");
-        return;
-      }
       updateMeetingType("In-Office", btnOffice, btnTeams);
     });
   }
@@ -314,24 +298,6 @@ layout: layout.html
       }
 
       activeBookingDate = e.target.value;
-
-      // Dynamic Format Availability Based on Dec 15 Boundary
-      const isDatePreDec15 = (activeBookingDate <= '2026-12-15');
-      if (isDatePreDec15) {
-        activeMeetingType = "Microsoft Teams";
-        btnTeams.className = "meeting-type-btn border-2 border-brand-500 bg-brand-50 text-brand-700 font-extrabold py-3 px-4 rounded-2xl text-xs transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer";
-        btnOffice.className = "meeting-type-btn border border-slate-200 bg-slate-100 text-slate-400 font-semibold py-3 px-4 rounded-2xl text-xs transition-all flex items-center justify-center gap-2 shadow-sm opacity-70";
-        btnOffice.innerHTML = `🏢 In-Office <span class="text-[10px] font-bold text-amber-700 bg-amber-100/90 px-2 py-0.5 rounded-full border border-amber-300">Paused until Dec 15</span>`;
-      } else {
-        btnOffice.innerHTML = `🏢 In-Office Consultation`;
-        if (activeMeetingType === "In-Office") {
-          btnOffice.className = "meeting-type-btn border-2 border-brand-500 bg-brand-50 text-brand-700 font-extrabold py-3 px-4 rounded-2xl text-xs transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer";
-          btnTeams.className = "meeting-type-btn border border-slate-200 bg-white text-slate-700 hover:border-brand-500 font-bold py-3 px-4 rounded-2xl text-xs transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer";
-        } else {
-          btnTeams.className = "meeting-type-btn border-2 border-brand-500 bg-brand-50 text-brand-700 font-extrabold py-3 px-4 rounded-2xl text-xs transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer";
-          btnOffice.className = "meeting-type-btn border border-slate-200 bg-white text-slate-700 hover:border-brand-500 font-bold py-3 px-4 rounded-2xl text-xs transition-all flex items-center justify-center gap-2 shadow-sm cursor-pointer";
-        }
-      }
 
       bookingConfirmation.classList.add('hidden'); 
       timeSlotsGrid.innerHTML = "<p class='text-xs text-slate-400 col-span-2 sm:col-span-4 italic animate-pulse py-2'>Checking Wasim's Live Outlook Calendar...</p>";
