@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  {% if noindex %}<meta name="robots" content="noindex, nofollow" />{% endif %}
 
   <!-- LEVEL 1: Dynamic SEO Titles & Meta Descriptions -->
   <title>{{ title | default: "FiscalX | Expert Tax Advisors & Professional Accounting" }}</title>
@@ -389,7 +390,7 @@
     <div id="fiscalbot-messages" class="flex-1 p-4 overflow-y-auto space-y-4 bg-[#0B0F19]/90 scrollbar-hide">
       <!-- Welcome Message -->
       <div class="flex items-start gap-2">
-        <div class="w-6 h-6 rounded-full bg-teal-500/20 flex-shrink-0 flex items-center justify-center text-[10px]">🤖
+        <div class="w-6 h-6 rounded-full bg-teal-500/20 flex-shrink-0 flex items-center justify-center text-[10px]"><svg class="w-3.5 h-3.5 text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
         </div>
         <div
           class="bg-slate-800 border border-white/10 text-slate-200 text-sm p-3 rounded-2xl rounded-tl-none inline-block max-w-[85%]">
@@ -450,7 +451,7 @@
 
       const alignmentClass = isUser ? 'flex-row-reverse' : 'flex-row';
       const bubbleClass = isUser ? 'bg-teal-600 text-white rounded-tr-none' : 'bg-slate-800 border border-white/10 text-slate-200 rounded-tl-none';
-      const icon = isUser ? '👤' : '🤖';
+      const icon = isUser ? '👤' : '<svg class="w-3.5 h-3.5 text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>';
       const iconBg = isUser ? 'bg-teal-900 text-teal-400' : 'bg-teal-500/20';
 
       const msgHtml = `
@@ -470,9 +471,9 @@
       const messagesDiv = document.getElementById('fiscalbot-messages');
       const msgHtml = `
         <div id="typing-indicator" class="flex items-start gap-2">
-          <div class="w-6 h-6 rounded-full bg-teal-500/20 flex-shrink-0 flex items-center justify-center text-[10px]">🤖</div>
+          <div class="w-6 h-6 rounded-full bg-teal-500/20 flex-shrink-0 flex items-center justify-center text-[10px]"><svg class="w-3.5 h-3.5 text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg></div>
           <div class="bg-slate-800 border border-white/10 text-slate-400 text-sm py-3 px-4 rounded-2xl rounded-tl-none inline-flex gap-1">
-            <span class="animate-bounce">•</span><span class="animate-bounce" style="animation-delay: 0.2s">•</span><span class="animate-bounce" style="animation-delay: 0.4s">•</span>
+            <span class="opacity-75">•</span><span class="opacity-75" style="animation-delay: 0.2s">•</span><span class="opacity-75" style="animation-delay: 0.4s">•</span>
           </div>
         </div>
       `;
@@ -577,7 +578,7 @@
   <!-- ========================================== -->
   <div id="fiscalx-consent-banner" class="hidden fixed bottom-24 md:bottom-6 left-4 right-4 md:left-6 md:right-auto md:max-w-md z-[99990] bg-slate-900/95 backdrop-blur-md border border-slate-700/80 p-4 sm:p-5 rounded-2xl shadow-2xl text-slate-300 space-y-3 transition-all duration-300 ease-physics">
     <div class="flex items-start gap-3">
-      <span class="text-xl flex-shrink-0">🍪</span>
+      <svg class="w-5 h-5 text-amber-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3a9 9 0 109 9 4.5 4.5 0 01-4.5-4.5A4.5 4.5 0 0112 3z" /><circle cx="9.5" cy="10.5" r="1" fill="currentColor"/><circle cx="14" cy="15" r="1" fill="currentColor"/><circle cx="9" cy="15.5" r="1" fill="currentColor"/></svg>
       <div class="text-xs leading-relaxed">
         <strong class="text-white block font-bold mb-0.5">Privacy &amp; Cookie Compliance</strong>
         We use essential cookies to secure your portal sessions and ensure compliance with Canadian privacy standards (PIPEDA). By continuing to visit our website, you acknowledge our 

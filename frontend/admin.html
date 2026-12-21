@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow" />
   <title>FiscalX | Staff Admin Portal</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SheetJS for Excel Export -->
@@ -16,7 +17,7 @@
     class="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-7xl h-[500px] bg-gradient-to-b from-teal-500/10 via-emerald-500/5 to-transparent rounded-full blur-3xl pointer-events-none">
   </div>
 
-  <div class="max-w-7xl mx-auto relative z-10 pt-20 px-6 pb-12">
+  <div class="max-w-7xl mx-auto relative z-10 py-16 pt-20 px-6">
 
     <!-- STAFF LOGIN SCREEN -->
     <div id="admin-login-screen"
@@ -100,7 +101,7 @@
         <div class="flex justify-between items-center mb-6 relative z-10">
           <div>
             <h2 class="text-lg font-extrabold text-green-400 tracking-wide flex items-center gap-2">
-              <span>💰</span> QBO Cash Recovery Engine
+              <span><svg class="w-5 h-5 text-emerald-400 inline-block" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg></span> QBO Cash Recovery Engine
             </h2>
             <p class="text-[10px] text-slate-400 mt-1 uppercase tracking-widest">Live Outstanding Invoice Sync</p>
           </div>
@@ -217,7 +218,7 @@
         <div id="modal-appointment-box"
           class="hidden bg-purple-500/10 border border-purple-500/30 rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <span class="text-[10px] uppercase font-extrabold text-purple-400 tracking-wider">📅 Requested
+            <span class="text-[10px] uppercase font-extrabold text-purple-400 tracking-wider"><svg class="w-3.5 h-3.5 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>Requested
               Consultation</span>
             <span id="modal-booking-format"
               class="text-[10px] font-bold text-white bg-purple-500/30 px-2.5 py-0.5 rounded-md">MS Teams</span>
@@ -227,7 +228,7 @@
           <div class="flex gap-2 pt-2 border-t border-purple-500/20">
             <button type="button" onclick="toggleRescheduleForm(true)"
               class="text-xs font-bold text-purple-300 bg-purple-500/20 hover:bg-purple-500/30 px-3 py-1.5 rounded-lg transition-all border border-purple-500/30">
-              📅 Fast Reschedule
+              <svg class="w-3.5 h-3.5 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>Fast Reschedule
             </button>
             <button type="button" onclick="adminCancelAppointment()"
               class="text-xs font-bold text-red-400 bg-red-500/10 hover:bg-red-500/20 px-3 py-1.5 rounded-lg transition-all border border-red-500/20">
@@ -285,7 +286,7 @@
                   <option value="Completed">Completed</option>
                 </select>
                 <span id="status-update-spinner"
-                  class="text-xs text-teal-400 hidden animate-pulse absolute mt-12">Saving...</span>
+                  class="text-xs text-teal-400 hidden absolute mt-12">Saving...</span>
               </div>
             </div>
             <!-- Assign To -->
@@ -300,7 +301,7 @@
                   <option value="ahmade.muhyedin@gmail.com">Ahmed</option>
                 </select>
                 <span id="assign-update-spinner"
-                  class="text-xs text-purple-400 hidden animate-pulse absolute mt-12">Saving...</span>
+                  class="text-xs text-purple-400 hidden absolute mt-12">Saving...</span>
               </div>
             </div>
           </div>
@@ -323,7 +324,7 @@
               </button>
             </div>
           </div>
-          <span id="nudge-spinner" class="text-[10px] text-teal-400 hidden animate-pulse mt-2 block">Transmitting
+          <span id="nudge-spinner" class="text-[10px] text-teal-400 hidden mt-2 block">Transmitting
             request email...</span>
         </div>
 
@@ -384,7 +385,7 @@
   <div id="master-pin-modal"
     class="hidden fixed inset-0 bg-black/80 flex items-center justify-center z-[100] backdrop-blur-sm">
     <div class="bg-gray-900 border border-white/10 p-6 rounded-2xl shadow-2xl max-w-sm w-full mx-4 text-center">
-      <div class="text-4xl mb-4">🔐</div>
+      <img src="/logo-dark-bg.svg" alt="FiscalX Staff Portal" class="h-9 w-auto mx-auto mb-5" /><div class="mb-4"><svg class="w-10 h-10 text-teal-400 mx-auto" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg></div>
       <h3 class="text-white text-lg font-bold mb-2">SECURE ACCESS</h3>
       <p class="text-gray-400 text-sm mb-6" id="master-pin-message">Please enter the Master Admin PIN.</p>
       <input type="password" id="master-pin-input"
@@ -455,7 +456,7 @@
     const COGNITO_REGION = "ca-central-1";
     const API_URL = "https://85hyx9ie7d.execute-api.ca-central-1.amazonaws.com/prod/Contact";
 
-    // Microsoft Client ID for OAuth
+    /* M */icrosoft Client ID for OAuth
     const MS_CLIENT_ID = "359dc7f8-359d-47ab-abcf-c0129559aacb";
 
     const loginScreen = document.getElementById('admin-login-screen');
@@ -493,7 +494,7 @@
       if (token && email && groups.includes('Staff')) { showCRM(email); } else if (token) { showLogin(); }
     });
 
-    // Microsoft OAuth Redirection Logic
+    /* M */icrosoft OAuth Redirection Logic
     function connectMicrosoft() {
       const redirectUri = encodeURIComponent("https://www.fiscalx.ca/admin/");
       const scope = encodeURIComponent("offline_access Calendars.ReadWrite Mail.Send User.Read");
@@ -501,12 +502,12 @@
       window.location.href = authUrl;
     }
 
-    // QuickBooks OAuth Redirection Logic
+    /* Q */uickBooks OAuth Redirection Logic
     function connectQuickBooks() {
       const scope = encodeURIComponent("com.intuit.quickbooks.accounting");
       const state = "fiscalx_qbo_auth";
 
-      // Dynamically build redirectUri so it matches your active browser address perfectly!
+      /* D */ynamically build redirectUri so it matches your active browser address perfectly!
       const redirectUri = encodeURIComponent(window.location.origin + "/admin/");
 
       const authUrl = `https://appcenter.intuit.com/connect/oauth2?client_id=ABpC4zd9xPXxZkN9AgXd8mGM2EvvT1Uiw1bt9BvUJHBRxvoXex&response_type=code&scope=${scope}&redirect_uri=${redirectUri}&state=${state}`;
@@ -531,8 +532,7 @@
         window.history.replaceState({}, document.title, window.location.pathname);
 
         if (authState === 'fiscalx_qbo_auth') {
-          // ROUTE TO QUICKBOOKS BACKEND
-          document.getElementById('kanban-status').innerText = "Exchanging QuickBooks Token securely...";
+          /* ROUTE TO QUICKBOOKS BACKEND */document.getElementById('kanban-status').innerText = "Exchanging QuickBooks Token securely...";
           try {
             const qboRes = await fetch(API_URL, {
               method: 'POST',
@@ -557,8 +557,7 @@
             alert("Network error connecting QuickBooks to AWS.");
           }
         } else {
-          // ROUTE TO MICROSOFT BACKEND
-          document.getElementById('kanban-status').innerText = "Exchanging Microsoft Token securely...";
+          /* ROUTE TO MICROSOFT BACKEND */document.getElementById('kanban-status').innerText = "Exchanging Microsoft Token securely...";
           try {
             const msRes = await fetch(API_URL, {
               method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('admin_access_token') },
@@ -675,29 +674,29 @@
           ? `<span class="text-[9px] font-bold text-emerald-400 ml-2 border border-emerald-500/20 bg-emerald-500/10 px-1.5 py-0.5 rounded">PAID</span>` : '';
 
         const badgeHtml = client.hasNewActivity
-          ? `<span class="text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-400/10 px-2.5 py-1 rounded animate-pulse border border-amber-500/20">New Activity</span>`
+          ? `<span class="text-[10px] font-bold uppercase tracking-wider text-amber-400 bg-amber-400/10 px-2.5 py-1 rounded border border-amber-500/20">New Activity</span>`
           : `<span class="text-[10px] font-bold uppercase tracking-wider text-teal-400 bg-teal-400/10 px-2.5 py-1 rounded">${client.taxType || 'Consultation'}</span>`;
 
         const appointmentBadge = (client.bookingDate && client.bookingTime && client.bookingDate !== "CANCELLED")
           ? `<div class="mt-2 text-[10px] font-bold text-purple-300 bg-purple-500/20 border border-purple-500/30 px-2.5 py-1 rounded-lg flex items-center justify-between">
-               <span>📅 ${client.meetingType || 'Call'}: ${client.bookingDate} @ ${client.bookingTime}</span>
+               <span><svg class="w-3.5 h-3.5 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>${client.meetingType || 'Call'}: ${client.bookingDate} @ ${client.bookingTime}</span>
              </div>`
           : '';
 
-        const borderClass = client.hasNewActivity ? 'border-amber-500/40 shadow-lg shadow-amber-500/5 animate-pulse' : 'border-white/5 hover:border-teal-500/50';
+        const borderClass = client.hasNewActivity ? 'border-amber-500/40 shadow-lg shadow-amber-500/5' : 'border-white/5 hover:border-teal-500/50';
 
-        // NEW ASSIGNEE BADGE: Shows the staff member's name
+        /* NEW ASSIGNEE BADGE: S */hows the staff member's name
         const assigneeBadge = client.assignedTo && client.assignedTo !== "Unassigned"
-          ? `<span class="text-[9px] font-bold text-purple-400 bg-purple-500/10 border border-purple-500/20 px-1.5 py-0.5 rounded ml-2" title="${client.assignedTo}">👤 ${client.assignedTo.split('@')[0]}</span>`
+          ? `<span class="text-[9px] font-bold text-purple-400 bg-purple-500/10 border border-purple-500/20 px-1.5 py-0.5 rounded ml-2" title="${client.assignedTo}"><svg class="w-3 h-3 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>${client.assignedTo.split('@')[0]}</span>`
           : '';
 
-        // Last Updated Logic
+        /* L */ast Updated Logic
         const updatedDate = new Date(client.lastUpdated || client.timestamp);
         const diffHours = Math.round((new Date() - updatedDate) / 3600000);
         const timeAgoStr = diffHours < 24 ? (diffHours === 0 ? "Just now" : `${diffHours}h ago`) : updatedDate.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
         const lastUpdatedBadge = `<div class="text-[9px] text-slate-400 mt-0.5 text-right" title="${updatedDate.toLocaleString()}">↻ Updated: ${timeAgoStr}</div>`;
 
-        // Last File Added Logic
+        /* L */ast File Added Logic
         let lastFileStr = "";
         if (client.uploadedFiles && client.uploadedFiles.length > 0) {
             const filesWithDates = client.uploadedFiles.filter(f => f.uploadedAt).sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
@@ -712,7 +711,7 @@
             <div class="flex justify-between items-start mb-2">
               ${badgeHtml}
               <div class="flex flex-col items-end">
-                <span class="text-[10px] text-slate-500" title="Created On">🗓 ${niceDate}</span>
+                <span class="text-[10px] text-slate-500" title="Created On"><svg class="w-3.5 h-3.5 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>${niceDate}</span>
                 ${lastUpdatedBadge}
               </div>
             </div>
@@ -767,7 +766,7 @@
       if (modalAppointmentBox) {
         if (client.bookingDate && client.bookingTime && client.bookingDate !== "CANCELLED") {
           document.getElementById('modal-booking-format').innerText = client.meetingType || "Consultation";
-          document.getElementById('modal-booking-slot').innerText = `📅 ${client.bookingDate} at ${client.bookingTime}`;
+          document.getElementById('modal-booking-slot').innerText = `<svg class="w-3.5 h-3.5 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>${client.bookingDate} at ${client.bookingTime}`;
           document.getElementById('admin-reschedule-date').value = client.bookingDate;
           modalAppointmentBox.classList.remove('hidden');
         } else {
@@ -793,7 +792,7 @@
       let newestFileTimestamp = 0;
       const fileListDiv = document.getElementById('modal-file-list'); fileListDiv.innerHTML = "";
       if (client.uploadedFiles && client.uploadedFiles.length > 0) {
-        // Sort files by true date (if available) or parsed timestamp so newest is on top
+        /* S */ort files by true date (if available) or parsed timestamp so newest is on top
         const sortedFiles = [...client.uploadedFiles].sort((a, b) => {
            const timeA = a.uploadedAt ? new Date(a.uploadedAt).getTime() : parseInt(a.fileKey.split('/').pop().split('-')[0]) || 0;
            const timeB = b.uploadedAt ? new Date(b.uploadedAt).getTime() : parseInt(b.fileKey.split('/').pop().split('-')[0]) || 0;
@@ -811,7 +810,7 @@
               fileDateHtml = `<span class="text-[9px] text-slate-400 mt-0.5 ml-4 block">${fileDate.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}</span>`;
           }
 
-          fileListDiv.innerHTML += `<div class="flex items-center justify-between bg-white/5 border border-white/10 p-3 rounded-lg"><div class="flex flex-col flex-1 min-w-0"><span class="text-xs text-slate-300 truncate pr-4">📄 ${escapeHTML(file.fileName)}</span>${fileDateHtml}</div><button onclick="decryptAndDownload('${safeKey}', '${safeName}', this)" class="text-[10px] font-bold text-teal-400 bg-teal-500/10 hover:bg-teal-500 hover:text-slate-950 px-3 py-1.5 rounded transition whitespace-nowrap ml-2 flex-shrink-0">Decrypt & Download</button></div>`;
+          fileListDiv.innerHTML += `<div class="flex items-center justify-between bg-white/5 border border-white/10 p-3 rounded-lg"><div class="flex flex-col flex-1 min-w-0"><span class="text-xs text-slate-300 truncate pr-4"><svg class="w-3.5 h-3.5 inline-block mr-1 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>${escapeHTML(file.fileName)}</span>${fileDateHtml}</div><button onclick="decryptAndDownload('${safeKey}', '${safeName}', this)" class="text-[10px] font-bold text-teal-400 bg-teal-500/10 hover:bg-teal-500 hover:text-slate-950 px-3 py-1.5 rounded transition whitespace-nowrap ml-2 flex-shrink-0">Decrypt & Download</button></div>`;
         });
       } else { fileListDiv.innerHTML = `<p class="text-xs text-slate-500 italic">No files uploaded by this client.</p>`; }
 
@@ -828,7 +827,7 @@
         finalDeliverablesBox.classList.add('hidden');
       }
 
-      // Hide Delete button if client is in Completed column
+      /* H */ide Delete button if client is in Completed column
       const deleteBtn = document.getElementById('btn-delete-card');
       if (deleteBtn) {
         if (client.campaignStatus === 'Completed') {
@@ -864,7 +863,7 @@
       existingFinalFiles.forEach((file, idx) => {
         qDiv.innerHTML += `
           <div class="flex justify-between items-center text-xs text-slate-300 bg-black/40 px-3 py-2 rounded-lg border border-white/5">
-            <span class="truncate pr-2 font-medium">🔒 ${escapeHTML(file.fileName)}</span>
+            <span class="truncate pr-2 font-medium"><svg class="w-3.5 h-3.5 inline-block mr-1 text-teal-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>${escapeHTML(file.fileName)}</span>
             <button type="button" onclick="removeExistingFinalFile(${idx})" class="text-red-400 hover:text-red-300 font-bold transition-all px-2 py-0.5 rounded hover:bg-red-500/10">
               Delete
             </button>
@@ -1133,10 +1132,9 @@
       }
     };
 
-    // ==============================================================
+    /* ==============================================================
     // QUICKBOOKS CASH RECOVERY LOGIC
-    // ==============================================================
-    async function fetchAndRenderInvoices() {
+    // ============================================================== */async function fetchAndRenderInvoices() {
       const adminEmail = localStorage.getItem('admin_email');
       if (!adminEmail) return;
 
@@ -1144,7 +1142,7 @@
       const totalDiv = document.getElementById('qbo-total-unpaid');
       const commDiv = document.getElementById('qbo-commission');
 
-      listDiv.innerHTML = "<p class='text-xs text-green-400 font-bold animate-pulse'>Securely fetching live QuickBooks data...</p>";
+      listDiv.innerHTML = "<p class='text-xs text-green-400 font-bold'>Securely fetching live QuickBooks data...</p>";
 
       try {
         const response = await fetch(API_URL, {
@@ -1163,7 +1161,7 @@
             return;
           }
 
-          // Sort invoices from oldest to youngest (ascending by DueDate)
+          /* S */ort invoices from oldest to youngest (ascending by DueDate)
           invoices.sort((a, b) => {
             const dateA = a.DueDate ? new Date(a.DueDate).getTime() : Date.now();
             const dateB = b.DueDate ? new Date(b.DueDate).getTime() : Date.now();
@@ -1185,10 +1183,10 @@
             const customerPhone = inv.PrimaryPhone ? inv.PrimaryPhone.FreeFormNumber : "";
             const safeName = customerName.replace(/'/g, "\\'");
 
-            // THE MEMORY: Read the ledger data injected by our backend
+            /* THE MEMORY: R */ead the ledger data injected by our backend
             const ledger = inv._ledger || { escalationLevel: 0, lastContactDate: "Never", isPaused: false };
 
-            // Check if eligible for commission (Level 1: >= 30 days past due OR already escalated)
+            /* C */heck if eligible for commission (Level 1: >= 30 days past due OR already escalated)
             let isCommissionable = ledger.escalationLevel > 0;
             if (!isCommissionable && dueDate !== "N/A") {
               const today = new Date();
@@ -1197,8 +1195,7 @@
               if (daysSinceDue >= 30) isCommissionable = true;
             }
 
-            // ONLY SHOW INVOICES >= 30 DAYS PAST DUE
-            if (!isCommissionable) return;
+            /* ONLY SHOW INVOICES >= 30 DAYS PAST DUE */if (!isCommissionable) return;
 
             totalUnpaid += balance;
             commissionableUnpaid += balance;
@@ -1253,10 +1250,9 @@
       }
     }
 
-    // ==============================================================
+    /* ==============================================================
     // ACTION: DOWNLOAD DETAILED COMMISSION REPORT
-    // ==============================================================
-    window.downloadDetailedReport = async function (btnElement) {
+    // ============================================================== */window.downloadDetailedReport = async function (btnElement) {
       const adminEmail = localStorage.getItem('admin_email');
       if (!adminEmail) return;
 
@@ -1282,10 +1278,10 @@
           if (reportData.length === 0 && openReportData.length === 0) {
             alert("No escalated invoices found (neither open nor closed) meeting the >30 days criteria.");
           } else {
-            // Create a new Excel Workbook
+            /* C */reate a new Excel Workbook
             const wb = XLSX.utils.book_new();
 
-            // Tab 1: Closed Invoices
+            /* T */ab 1: Closed Invoices
             if (reportData.length > 0) {
               const closedHeaders = ["Invoice Number", "Customer Name", "Date Generated", "Date Closed", "Days to Close", "Total Amount (CAD)", "Commission Earned (CAD)"];
               const closedRows = [closedHeaders];
@@ -1296,7 +1292,7 @@
               XLSX.utils.book_append_sheet(wb, wsClosed, "Closed Invoices");
             }
 
-            // Tab 2: Open Invoices (>30 Days Late)
+            /* T */ab 2: Open Invoices (>30 Days Late)
             if (openReportData.length > 0) {
               const openHeaders = ["Invoice Number", "Customer Name", "Date Generated", "Due Date", "Days Overdue", "Amount Remaining (CAD)", "Estimated Commission (CAD)"];
               const openRows = [openHeaders];
@@ -1307,7 +1303,7 @@
               XLSX.utils.book_append_sheet(wb, wsOpen, "Open (>30 Days Late)");
             }
 
-            // Generate and Download Excel File
+            /* G */enerate and Download Excel File
             const fileName = `FiscalX_Detailed_Commission_Report_${new Date().toISOString().split('T')[0]}.xlsx`;
             XLSX.writeFile(wb, fileName);
           }
@@ -1322,15 +1318,13 @@
       }
     }
 
-    // ==============================================================
+    /* ==============================================================
     // ACTION: GENERATE COMMISSION REPORT & RESET METER
-    // ==============================================================
-    window.generateCommissionReport = async function (btnElement) {
+    // ============================================================== */window.generateCommissionReport = async function (btnElement) {
       const adminEmail = localStorage.getItem('admin_email');
       if (!adminEmail) return;
 
-      // --- MASTER SECURITY LOCK ---
-      const passcode = await askForMasterPin("Please enter the Master Admin PIN to view commissions:");
+      /* --- MASTER SECURITY LOCK --- */const passcode = await askForMasterPin("Please enter the Master Admin PIN to view commissions:");
       if (!passcode) return; // --- END MASTER SECURITY LOCK ---
 
       const originalText = btnElement.innerHTML;
@@ -1371,10 +1365,9 @@
       }
     };
 
-    // ==============================================================
+    /* ==============================================================
     // ACTION T: SEND REMINDER EMAIL FUNCTION
-    // ==============================================================
-    window.sendQboReminderEmail = async function (customerEmail, customerName, balance, docNumber, btnElement) {
+    // ============================================================== */window.sendQboReminderEmail = async function (customerEmail, customerName, balance, docNumber, btnElement) {
       if (!customerEmail) {
         alert("Error: This client does not have an email address saved in QuickBooks.");
         return;
@@ -1419,10 +1412,9 @@
       }
     };
 
-    // ==============================================================
+    /* ==============================================================
     // ACTION U: SEND REMINDER SMS FUNCTION (1-CLICK PRODUCTION MODE)
-    // ==============================================================
-    window.sendQboSmsReminder = async function (customerPhone, customerName, balance, docNumber, btnElement) {
+    // ============================================================== */window.sendQboSmsReminder = async function (customerPhone, customerName, balance, docNumber, btnElement) {
       if (!customerPhone) {
         alert(`Error: ${customerName} does not have a phone number saved in QuickBooks.`);
         return;
@@ -1467,10 +1459,9 @@
       }
     };
 
-    // ==============================================================
+    /* ==============================================================
     // ACTION V: TOGGLE INVOICE KILL SWITCH (PAUSE AUTOMATION)
-    // ==============================================================
-    window.toggleInvoicePause = async function (docNumber, isCurrentlyPaused, btnElement) {
+    // ============================================================== */window.toggleInvoicePause = async function (docNumber, isCurrentlyPaused, btnElement) {
       const adminEmail = localStorage.getItem('admin_email');
       if (!adminEmail) return;
 
@@ -1491,7 +1482,7 @@
 
         const result = await response.json();
         if (response.ok && result.status === 'SUCCESS') {
-          // Instantly re-fetch the invoices to reflect the new visual state
+          /* I */nstantly re-fetch the invoices to reflect the new visual state
           fetchAndRenderInvoices();
         } else {
           alert("Error updating automation status: " + (result.message || "Server error"));
