@@ -240,6 +240,9 @@ function setT1Required(isRequired) {
 }
 
 if (tabT1 && tabT2) {
+  const craAuthLevel = document.getElementById("cra-auth-level");
+  const craAuthStep6 = document.getElementById("cra-auth-step6");
+
   tabT1.addEventListener("click", () => {
     activeTaxType = "T1 Personal";
     t1Section.classList.remove("hidden");
@@ -248,6 +251,8 @@ if (tabT1 && tabT2) {
       "px-5 py-2 rounded-lg text-xs font-bold bg-white text-brand-700 shadow-sm transition-all";
     tabT2.className =
       "px-5 py-2 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition-all";
+    if (craAuthLevel) craAuthLevel.textContent = "Level 2";
+    if (craAuthStep6) craAuthStep6.classList.remove("hidden");
     setT1Required(true); // Enable required validation for T1
   });
   tabT2.addEventListener("click", () => {
@@ -258,6 +263,8 @@ if (tabT1 && tabT2) {
       "px-5 py-2 rounded-lg text-xs font-bold bg-white text-brand-700 shadow-sm transition-all";
     tabT1.className =
       "px-5 py-2 rounded-lg text-xs font-bold text-slate-500 hover:text-slate-800 transition-all";
+    if (craAuthLevel) craAuthLevel.textContent = "Level 3";
+    if (craAuthStep6) craAuthStep6.classList.add("hidden");
     setT1Required(false); // Disable required validation for hidden T1 fields so T2 can submit!
   });
 }
