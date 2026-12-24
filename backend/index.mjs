@@ -1,6 +1,6 @@
 import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { SESClient, SendEmailCommand } from "@aws-sdk/client-ses";
+import { SESClient, SendEmailCommand, SendRawEmailCommand } from "@aws-sdk/client-ses";
 import { SNSClient, PublishCommand } from "@aws-sdk/client-sns";
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, PutCommand, ScanCommand, UpdateCommand, DeleteCommand, GetCommand, QueryCommand } from "@aws-sdk/lib-dynamodb";
@@ -666,12 +666,111 @@ export const handler = async (event) => {
                 const scanResult = await ddbDocClient.send(new ScanCommand({ TableName: TABLE_NAME, FilterExpression: "userEmail = :email", ExpressionAttributeValues: { ":email": String(data.clientEmail) } }));
                 const items = scanResult.Items || [];
 
+                const finalFiles = Array.isArray(data.finalFiles) ? data.finalFiles : [];
+                const paymentConfirmed = Boolean(data.paymentConfirmed);
+
                 for (const item of items) {
                     await ddbDocClient.send(new UpdateCommand({
                         TableName: TABLE_NAME, Key: { "userEmail": item.userEmail, "timestamp": item.timestamp },
-                        UpdateExpression: "set finalFiles = :f, paymentConfirmed = :p, lastUpdated = :lu", ExpressionAttributeValues: { ":f": data.finalFiles || [], ":p": data.paymentConfirmed || false, ":lu": new Date().toISOString() }
+                        UpdateExpression: "set finalFiles = :f, paymentConfirmed = :p, lastUpdated = :lu", ExpressionAttributeValues: { ":f": finalFiles, ":p": paymentConfirmed, ":lu": new Date().toISOString() }
                     }));
                 }
+
+                if (paymentConfirmed && finalFiles.length > 0 && data.clientEmail) {
+                    try {
+                        const clientRecord = items[0] || {};
+                        const clientName = String(clientRecord.clientName || "Client").replace(/[<>&"]/g, "");
+                        const safeFileNames = finalFiles.map(f => String(f.fileName || "Final-Return.pdf").replace(/[<>&"]/g, ""));
+
+                        const emailHtmlBody = `
+                            <div style="font-family: sans-serif; padding: 24px; color: #1e293b; background-color: #f8fafc; border-radius: 16px; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0;">
+                                <h2 style="color: #059669; margin-bottom: 4px;">Payment Confirmed &mdash; Final Tax Return Ready</h2>
+                                <p style="font-size: 14px; color: #475569;">Hello ${clientName},</p>
+                                <p style="font-size: 14px; color: #475569;">Thank you for your payment. Your final tax return document(s) are attached to this email and have also been unlocked in your FiscalX Client Portal:</p>
+                                <ul style="font-size: 13px; color: #334155;">${safeFileNames.map(n => `<li>${n}</li>`).join("")}</ul>
+                                <div style="text-align: center; margin: 28px 0;">
+                                    <a href="https://www.fiscalx.ca/dashboard/" target="_blank" style="background-color: #059669; color: #ffffff; text-decoration: none; padding: 12px 24px; font-weight: bold; font-size: 14px; border-radius: 8px;">Open Client Portal</a>
+                                </div>
+                                <p style="font-size: 12px; color: #64748b;">If you have any questions, please reply to this email or contact Wasim Kadri, CPA at info@fiscalx.ca.</p>
+                            </div>`;
+
+                        const attachments = [];
+                        let totalBytes = 0;
+                        const MAX_RAW_ATTACHMENT_BYTES = 7 * 1024 * 1024; // stay under SES 10MB limit after base64
+
+                        for (const f of finalFiles) {
+                            if (!f || !f.fileKey) continue;
+                            const s3Obj = await s3.send(new GetObjectCommand({ Bucket: BUCKET_NAME, Key: f.fileKey }));
+                            const buf = Buffer.from(await s3Obj.Body.transformToByteArray());
+                            totalBytes += buf.length;
+                            if (totalBytes > MAX_RAW_ATTACHMENT_BYTES) break;
+                            attachments.push({
+                                fileName: String(f.fileName || "Final-Return.pdf").replace(/[\r\n"]/g, ""),
+                                contentType: s3Obj.ContentType || "application/octet-stream",
+                                data: buf
+                            });
+                        }
+
+                        if (attachments.length === finalFiles.length && totalBytes <= MAX_RAW_ATTACHMENT_BYTES) {
+                            const boundary = `----=_FiscalX_${Date.now()}`;
+                            const lines = [
+                                `From: ${SENDER_EMAIL}`,
+                                `To: ${String(data.clientEmail)}`,
+                                `Bcc: ${OFFICE_EMAIL}`,
+                                `Subject: Payment Confirmed - Your Final Tax Return (FiscalX)`,
+                                `MIME-Version: 1.0`,
+                                `Content-Type: multipart/mixed; boundary="${boundary}"`,
+                                ``,
+                                `--${boundary}`,
+                                `Content-Type: text/html; charset="UTF-8"`,
+                                `Content-Transfer-Encoding: 7bit`,
+                                ``,
+                                emailHtmlBody,
+                                ``
+                            ];
+                            for (const att of attachments) {
+                                lines.push(
+                                    `--${boundary}`,
+                                    `Content-Type: ${att.contentType}; name="${att.fileName}"`,
+                                    `Content-Disposition: attachment; filename="${att.fileName}"`,
+                                    `Content-Transfer-Encoding: base64`,
+                                    ``,
+                                    att.data.toString("base64").replace(/(.{76})/g, "$1\r\n"),
+                                    ``
+                                );
+                            }
+                            lines.push(`--${boundary}--`, ``);
+
+                            await ses.send(new SendRawEmailCommand({
+                                RawMessage: { Data: Buffer.from(lines.join("\r\n")) }
+                            }));
+                        } else {
+                            // Fallback if attachments exceed SES 10MB limit: send 7-day signed links + portal button
+                            const linksHtml = [];
+                            for (const f of finalFiles) {
+                                if (!f || !f.fileKey) continue;
+                                const url = await getSignedUrl(s3, new GetObjectCommand({ Bucket: BUCKET_NAME, Key: f.fileKey }), { expiresIn: 604800 });
+                                const label = String(f.fileName || "Final Return").replace(/[<>&"]/g, "");
+                                linksHtml.push(`<li><a href="${url}" target="_blank" style="color: #059669; font-weight: bold;">Download ${label}</a> (expires in 7 days)</li>`);
+                            }
+                            const fallbackHtml = emailHtmlBody.replace(
+                                `<ul style="font-size: 13px; color: #334155;">${safeFileNames.map(n => `<li>${n}</li>`).join("")}</ul>`,
+                                `<ul style="font-size: 13px; color: #334155;">${linksHtml.join("")}</ul>`
+                            );
+                            await ses.send(new SendEmailCommand({
+                                Source: SENDER_EMAIL,
+                                Destination: { ToAddresses: [String(data.clientEmail)], BccAddresses: [OFFICE_EMAIL] },
+                                Message: {
+                                    Subject: { Charset: "UTF-8", Data: `Payment Confirmed - Your Final Tax Return (FiscalX)` },
+                                    Body: { Html: { Charset: "UTF-8", Data: fallbackHtml } }
+                                }
+                            }));
+                        }
+                    } catch (emailErr) {
+                        console.error("Failed to send final return email:", emailErr);
+                    }
+                }
+
                 return { statusCode: 200, headers: headers, body: JSON.stringify({ status: "SUCCESS" }) };
             } catch (err) {
                 return { statusCode: 400, headers: headers, body: JSON.stringify({ status: "ERROR" }) };
