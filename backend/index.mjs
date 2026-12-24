@@ -30,13 +30,26 @@ const QBO_CLIENT_SECRET = process.env.QBO_CLIENT_SECRET;
 const QBO_REDIRECT_URI = "https://fiscalx.ca/admin/";
 const QBO_ENVIRONMENT = "production";
 
-const AUTHORIZED_STAFF = [
-    "wasim@fiscalx.ca",
-    "saad@fiscalx.ca",
-    "admin@fiscalx.ca",
-    "cooldude014317@gmail.com",
-    "arfa786.sa@gmail.com"
-];
+function escapeHtml(val) {
+    return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+}
+
+function sanitizeCsvCell(val) {
+    const str = String(val ?? "");
+    const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+    return `"${safe.replace(/"/g, '""')}"`;
+}
+
+function maskSin(val) {
+    const digits = String(val ?? "").replace(/\D/g, "");
+    if (digits.length >= 3) return `***-***-${digits.slice(-3)}`;
+    return digits ? "***" : "N/A";
+}
 
 async function getAuthenticatedUser(accessToken) {
     if (!accessToken) {
@@ -189,9 +202,6 @@ async function getQboPhoneDirectory(baseUrl, qboAuth) {
 }
 
 export const handler = async (event) => {
-    console.log("Incoming Event Payload:", JSON.stringify(event));
-    console.log("DIAGNOSTIC - QBO ID:", QBO_CLIENT_ID, "QBO SECRET Length:", QBO_CLIENT_SECRET ? QBO_CLIENT_SECRET.length : "MISSING/UNDEFINED");
-
     // Define VIP Origins
     const requestOrigin = event.headers?.origin || event.headers?.Origin || "";
     const allowedOrigins = ["https://fiscalx.ca", "https://www.fiscalx.ca", "http://localhost:8080"];
@@ -209,6 +219,7 @@ export const handler = async (event) => {
 
     try {
         const data = event.body ? JSON.parse(event.body) : event;
+        console.log("Incoming Request Action:", data.action || "contact");
         const authHeader = (event.headers && (event.headers['authorization'] || event.headers['Authorization'])) || "";
         const accessToken = authHeader.replace("Bearer ", "").trim();
 
@@ -224,7 +235,8 @@ export const handler = async (event) => {
             } catch (err) {
                 return { statusCode: 401, headers: headers, body: JSON.stringify({ status: "ERROR", message: "Unauthorized." }) };
             }
-            const fileName = data.fileName;
+            const rawFileName = String(data.fileName || "document").split(/[\\/]/).pop().replace(/\.{2,}/g, ".").replace(/^\.+/, "").trim() || "document";
+            const fileName = rawFileName.slice(0, 180);
             const fileType = data.fileType;
             const userEmail = data.userEmail;
 
@@ -236,17 +248,22 @@ export const handler = async (event) => {
         }
 
         if (data.action === "notifyUploadComplete") {
+            let callerIsStaff = false;
             try {
                 const authData = await getAuthenticatedUser(accessToken);
-                if (data.userEmail !== authData.userEmail && !authData.groups.includes("Staff")) {
+                callerIsStaff = authData.groups.includes("Staff");
+                if (data.userEmail !== authData.userEmail && !callerIsStaff) {
                     return { statusCode: 403, headers: headers, body: JSON.stringify({ status: "ERROR", message: "Unauthorized." }) };
                 }
             } catch (err) {
                 return { statusCode: 401, headers: headers, body: JSON.stringify({ status: "ERROR", message: "Unauthorized." }) };
             }
 
-            const fileKey = data.fileKey;
-            const userEmail = data.userEmail;
+            const fileKey = String(data.fileKey || "");
+            const userEmail = String(data.userEmail || "");
+            if (!fileKey || (!callerIsStaff && !fileKey.startsWith(`clients/${userEmail}/`)) || fileKey.includes("..")) {
+                return { statusCode: 403, headers: headers, body: JSON.stringify({ status: "ERROR", message: "Invalid file path." }) };
+            }
             const fileName = fileKey.split("/").pop();
             const cleanFileName = fileName.substring(13);
 
@@ -302,8 +319,8 @@ export const handler = async (event) => {
                     <p style="font-size: 15px;">Hello Administrative Team,</p>
                     <p style="font-size: 15px;">A client has successfully uploaded a new document to their secure private folder:</p>
                     <table style="width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14px; background-color: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0;">
-                        <tr><td style="padding: 12px; font-weight: bold; color: #475569; width: 140px; border-bottom: 1px solid #e2e8f0;">Client Email:</td><td style="padding: 12px; border-bottom: 1px solid #e2e8f0;">${userEmail}</td></tr>
-                        <tr><td style="padding: 12px; font-weight: bold; color: #475569; border-bottom: 1px solid #e2e8f0;">File Name:</td><td style="padding: 12px; border-bottom: 1px solid #e2e8f0;">${cleanFileName}</td></tr>
+                        <tr><td style="padding: 12px; font-weight: bold; color: #475569; width: 140px; border-bottom: 1px solid #e2e8f0;">Client Email:</td><td style="padding: 12px; border-bottom: 1px solid #e2e8f0;">${escapeHtml(userEmail)}</td></tr>
+                        <tr><td style="padding: 12px; font-weight: bold; color: #475569; border-bottom: 1px solid #e2e8f0;">File Name:</td><td style="padding: 12px; border-bottom: 1px solid #e2e8f0;">${escapeHtml(cleanFileName)}</td></tr>
                     </table>
                     <div style="text-align: center; margin: 30px 0;">
                         <a href="${downloadUrl}" target="_blank" style="background-color: #4f46e5; color: #ffffff; text-decoration: none; padding: 14px 28px; font-weight: bold; font-size: 14px; border-radius: 8px;">Download Document Securely</a>
@@ -401,7 +418,7 @@ export const handler = async (event) => {
             }
 
             // 2. SAVE CSV DIRECTLY TO S3
-            const csvString = csvRows.map(row => row.map(cell => `"${(cell || '').toString().replace(/"/g, '""')}"`).join(',')).join('\n');
+            const csvString = csvRows.map(row => row.map(cell => sanitizeCsvCell(cell)).join(',')).join('\n');
             const csvKey = `clients/${userEmail}/${Date.now()}-${taxType.substring(0, 2)}-Organizer.csv`;
             await s3.send(new PutObjectCommand({ Bucket: BUCKET_NAME, Key: csvKey, Body: csvString, ContentType: "text/csv" }));
 
@@ -438,9 +455,11 @@ export const handler = async (event) => {
             let godViewHtml = `<table style="width: 100%; border-collapse: collapse; margin-top: 15px; font-size: 13px;">`;
             // Skip the header row (index 0) and loop through all data
             for (let i = 1; i < csvRows.length; i++) {
+                const fieldLabel = csvRows[i][1];
+                const displayValue = fieldLabel === "SIN" ? maskSin(csvRows[i][2]) : csvRows[i][2];
                 godViewHtml += `<tr>
-                    <td style="padding: 8px; border-bottom: 1px solid #e2e8f0; font-weight: bold; color: #475569; width: 40%;">${csvRows[i][1]}:</td>
-                    <td style="padding: 8px; border-bottom: 1px solid #e2e8f0; color: #0f172a;">${csvRows[i][2]}</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #e2e8f0; font-weight: bold; color: #475569; width: 40%;">${escapeHtml(fieldLabel)}:</td>
+                    <td style="padding: 8px; border-bottom: 1px solid #e2e8f0; color: #0f172a;">${escapeHtml(displayValue)}</td>
                 </tr>`;
             }
             godViewHtml += `</table>`;
@@ -647,7 +666,7 @@ export const handler = async (event) => {
             if (!isAuthorized) return { statusCode: 403, headers: headers, body: JSON.stringify({ status: "ERROR" }) };
 
             try {
-                const reminderHtml = `<div style="padding: 30px; font-family: sans-serif;"><h2 style="color: #4f46e5;">FiscalX Reminder</h2><p>Please upload: <strong>${data.requestedDocName}</strong></p></div>`;
+                const reminderHtml = `<div style="padding: 30px; font-family: sans-serif;"><h2 style="color: #4f46e5;">FiscalX Reminder</h2><p>Please upload: <strong>${escapeHtml(data.requestedDocName)}</strong></p></div>`;
                 await ses.send(new SendEmailCommand({
                     Source: SENDER_EMAIL, Destination: { ToAddresses: [data.clientEmail] },
                     Message: { Subject: { Charset: "UTF-8", Data: `Document Reminder` }, Body: { Html: { Charset: "UTF-8", Data: reminderHtml } } }
@@ -679,15 +698,16 @@ export const handler = async (event) => {
                 if (paymentConfirmed && finalFiles.length > 0 && data.clientEmail) {
                     try {
                         const clientRecord = items[0] || {};
-                        const clientName = String(clientRecord.clientName || "Client").replace(/[<>&"]/g, "");
-                        const safeFileNames = finalFiles.map(f => String(f.fileName || "Final-Return.pdf").replace(/[<>&"]/g, ""));
+                        const clientName = escapeHtml(clientRecord.clientName || "Client");
+                        const safeFileNames = finalFiles.map(f => escapeHtml(f.fileName || "Final-Return.pdf"));
+                        const cleanToEmail = String(data.clientEmail).replace(/[\r\n]/g, "").trim();
 
-                        const emailHtmlBody = `
+                        const buildFinalReturnHtml = (introText, listItemsHtml) => `
                             <div style="font-family: sans-serif; padding: 24px; color: #1e293b; background-color: #f8fafc; border-radius: 16px; max-width: 600px; margin: 0 auto; border: 1px solid #e2e8f0;">
                                 <h2 style="color: #059669; margin-bottom: 4px;">Payment Confirmed &mdash; Final Tax Return Ready</h2>
                                 <p style="font-size: 14px; color: #475569;">Hello ${clientName},</p>
-                                <p style="font-size: 14px; color: #475569;">Thank you for your payment. Your final tax return document(s) are attached to this email and have also been unlocked in your FiscalX Client Portal:</p>
-                                <ul style="font-size: 13px; color: #334155;">${safeFileNames.map(n => `<li>${n}</li>`).join("")}</ul>
+                                <p style="font-size: 14px; color: #475569;">${introText}</p>
+                                <ul style="font-size: 13px; color: #334155;">${listItemsHtml}</ul>
                                 <div style="text-align: center; margin: 28px 0;">
                                     <a href="https://www.fiscalx.ca/dashboard/" target="_blank" style="background-color: #059669; color: #ffffff; text-decoration: none; padding: 12px 24px; font-weight: bold; font-size: 14px; border-radius: 8px;">Open Client Portal</a>
                                 </div>
@@ -712,10 +732,14 @@ export const handler = async (event) => {
                         }
 
                         if (attachments.length === finalFiles.length && totalBytes <= MAX_RAW_ATTACHMENT_BYTES) {
+                            const emailHtmlBody = buildFinalReturnHtml(
+                                "Thank you for your payment. Your final tax return document(s) are attached to this email and have also been unlocked in your FiscalX Client Portal:",
+                                safeFileNames.map(n => `<li>${n}</li>`).join("")
+                            );
                             const boundary = `----=_FiscalX_${Date.now()}`;
                             const lines = [
                                 `From: ${SENDER_EMAIL}`,
-                                `To: ${String(data.clientEmail)}`,
+                                `To: ${cleanToEmail}`,
                                 `Bcc: ${OFFICE_EMAIL}`,
                                 `Subject: Payment Confirmed - Your Final Tax Return (FiscalX)`,
                                 `MIME-Version: 1.0`,
@@ -750,16 +774,16 @@ export const handler = async (event) => {
                             for (const f of finalFiles) {
                                 if (!f || !f.fileKey) continue;
                                 const url = await getSignedUrl(s3, new GetObjectCommand({ Bucket: BUCKET_NAME, Key: f.fileKey }), { expiresIn: 604800 });
-                                const label = String(f.fileName || "Final Return").replace(/[<>&"]/g, "");
+                                const label = escapeHtml(f.fileName || "Final Return");
                                 linksHtml.push(`<li><a href="${url}" target="_blank" style="color: #059669; font-weight: bold;">Download ${label}</a> (expires in 7 days)</li>`);
                             }
-                            const fallbackHtml = emailHtmlBody.replace(
-                                `<ul style="font-size: 13px; color: #334155;">${safeFileNames.map(n => `<li>${n}</li>`).join("")}</ul>`,
-                                `<ul style="font-size: 13px; color: #334155;">${linksHtml.join("")}</ul>`
+                            const fallbackHtml = buildFinalReturnHtml(
+                                "Thank you for your payment. Your final tax return document(s) are ready to download below and have also been unlocked in your FiscalX Client Portal:",
+                                linksHtml.join("")
                             );
                             await ses.send(new SendEmailCommand({
                                 Source: SENDER_EMAIL,
-                                Destination: { ToAddresses: [String(data.clientEmail)], BccAddresses: [OFFICE_EMAIL] },
+                                Destination: { ToAddresses: [cleanToEmail], BccAddresses: [OFFICE_EMAIL] },
                                 Message: {
                                     Subject: { Charset: "UTF-8", Data: `Payment Confirmed - Your Final Tax Return (FiscalX)` },
                                     Body: { Html: { Charset: "UTF-8", Data: fallbackHtml } }
@@ -828,7 +852,7 @@ export const handler = async (event) => {
                 });
 
                 const tokenData = await tokenResponse.json();
-                console.log("Intuit API Raw Response:", JSON.stringify(tokenData));
+                console.log("Intuit OAuth exchange status:", tokenData.error ? `error (${tokenData.error})` : "success");
 
                 if (tokenData.error || tokenData.error_description) {
                     throw new Error(`Intuit Rejected: ${tokenData.error_description || tokenData.error}`);
@@ -901,8 +925,8 @@ export const handler = async (event) => {
                 const reminderHtml = `
                     <div style="font-family: sans-serif; padding: 30px; border-radius: 16px; border: 1px solid #e2e8f0;">
                         <h2 style="color: #ef4444;">FiscalX Outstanding Invoice</h2>
-                        <p>Hello ${data.customerName},</p>
-                        <p>You have an outstanding balance of <strong>$${parseFloat(data.balance).toFixed(2)} CAD</strong> for Invoice #${data.docNumber}.</p>
+                        <p>Hello ${escapeHtml(data.customerName)},</p>
+                        <p>You have an outstanding balance of <strong>$${parseFloat(data.balance).toFixed(2)} CAD</strong> for Invoice #${escapeHtml(data.docNumber)}.</p>
                         <p>Please send an Interac e-Transfer to <strong>payments@fiscalx.ca</strong>.</p>
                     </div>
                 `;
@@ -1301,8 +1325,8 @@ export const handler = async (event) => {
 
         if (data.action === "getAvailableSlots") {
             try {
-                const accessToken = await getMsAccessToken();
-                if (!accessToken) {
+                const msAccessToken = await getMsAccessToken();
+                if (!msAccessToken) {
                     console.warn("getAvailableSlots: Microsoft Graph access token unavailable. Returning full master slots with sync notice.");
                     const masterSlots = ["12:00 PM EST", "12:30 PM EST", "01:00 PM EST", "01:30 PM EST", "02:00 PM EST", "02:30 PM EST", "03:00 PM EST", "03:30 PM EST", "04:00 PM EST", "04:30 PM EST", "05:00 PM EST", "05:30 PM EST", "06:00 PM EST"];
                     return { 
@@ -1317,7 +1341,7 @@ export const handler = async (event) => {
                 }
 
                 const scheduleRes = await fetch(`https://graph.microsoft.com/v1.0/me/calendar/getSchedule`, {
-                    method: 'POST', headers: { 'Authorization': `Bearer ${accessToken}`, 'Content-Type': 'application/json', 'Prefer': 'outlook.timezone="Eastern Standard Time"' },
+                    method: 'POST', headers: { 'Authorization': `Bearer ${msAccessToken}`, 'Content-Type': 'application/json', 'Prefer': 'outlook.timezone="Eastern Standard Time"' },
                     body: JSON.stringify({
                         schedules: [OFFICE_EMAIL],
                         startTime: { dateTime: `${data.bookingDate}T00:00:00`, timeZone: "Eastern Standard Time" },
@@ -1376,8 +1400,8 @@ export const handler = async (event) => {
                 const isTeams = meetingType.toLowerCase().includes("teams");
 
                 let msEventId = null;
-                const accessToken = await getMsAccessToken();
-                if (accessToken) {
+                const msAccessToken = await getMsAccessToken();
+                if (msAccessToken) {
                     try {
                         let [hours, minutes] = data.bookingTime.replace(" EST", "").trim().split(" ")[0].split(":").map(Number);
                         const ampm = data.bookingTime.replace(" EST", "").trim().split(" ")[1];
@@ -1388,7 +1412,7 @@ export const handler = async (event) => {
                             subject: `FiscalX Consultation: ${data.fullName}`,
                             body: { 
                                 contentType: "HTML", 
-                                content: `<p><strong>Client:</strong> ${data.fullName}</p><p><strong>Email:</strong> ${data.email}</p><p><strong>Phone:</strong> ${data.phone || 'Not Provided'}</p><p><strong>Service:</strong> ${data.taxType || data.service || 'General Inquiry'}</p><p><strong>Format:</strong> ${data.meetingType}</p>` 
+                                content: `<p><strong>Client:</strong> ${escapeHtml(data.fullName)}</p><p><strong>Email:</strong> ${escapeHtml(data.email)}</p><p><strong>Phone:</strong> ${escapeHtml(data.phone || 'Not Provided')}</p><p><strong>Service:</strong> ${escapeHtml(data.taxType || data.service || 'General Inquiry')}</p><p><strong>Format:</strong> ${escapeHtml(data.meetingType)}</p>` 
                             },
                             start: { dateTime: `${data.bookingDate}T${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:00`, timeZone: "Eastern Standard Time" },
                             end: { dateTime: `${data.bookingDate}T${endHours.toString().padStart(2, '0')}:${(endMinutes % 60).toString().padStart(2, '0')}:00`, timeZone: "Eastern Standard Time" },
@@ -1406,7 +1430,7 @@ export const handler = async (event) => {
                         }
 
                         const graphRes = await fetch(`https://graph.microsoft.com/v1.0/me/events`, {
-                            method: "POST", headers: { "Authorization": `Bearer ${accessToken}`, "Content-Type": "application/json" },
+                            method: "POST", headers: { "Authorization": `Bearer ${msAccessToken}`, "Content-Type": "application/json" },
                             body: JSON.stringify(eventPayload)
                         });
                         if (graphRes.ok) { 
@@ -1458,13 +1482,13 @@ export const handler = async (event) => {
                             <p style="font-size: 14px; color: #64748b; margin-top: 0;">A client has confirmed an appointment via the FiscalX portal.</p>
                             <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 16px 0;">
                             <table style="width: 100%; border-collapse: collapse; font-size: 14px; background-color: #ffffff; border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0;">
-                                <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 14px; font-weight: bold; color: #475569; width: 140px; background-color: #f8fafc;">Client Name:</td><td style="padding: 10px 14px; color: #0f172a; font-weight: 600;">${data.fullName}</td></tr>
-                                <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 14px; font-weight: bold; color: #475569; background-color: #f8fafc;">Client Email:</td><td style="padding: 10px 14px;"><a href="mailto:${data.email}" style="color: #0284c7; text-decoration: none;">${data.email}</a></td></tr>
-                                <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 14px; font-weight: bold; color: #475569; background-color: #f8fafc;">Telephone:</td><td style="padding: 10px 14px; font-family: monospace;">${data.phone || 'Not Provided'}</td></tr>
-                                <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 14px; font-weight: bold; color: #475569; background-color: #f8fafc;">Service Type:</td><td style="padding: 10px 14px;">${data.taxType || data.service || 'General Inquiry'}</td></tr>
-                                <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 14px; font-weight: bold; color: #475569; background-color: #f8fafc;">Appointment Date:</td><td style="padding: 10px 14px; font-weight: bold; color: #0f172a;">${data.bookingDate}</td></tr>
-                                <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 14px; font-weight: bold; color: #475569; background-color: #f8fafc;">Time Slot:</td><td style="padding: 10px 14px; font-weight: bold; color: #0f172a;">${data.bookingTime}</td></tr>
-                                <tr><td style="padding: 10px 14px; font-weight: bold; color: #475569; background-color: #f8fafc;">Meeting Format:</td><td style="padding: 10px 14px; font-weight: bold; color: ${isTeams ? '#0284c7' : '#059669'};">${data.meetingType}</td></tr>
+                                <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 14px; font-weight: bold; color: #475569; width: 140px; background-color: #f8fafc;">Client Name:</td><td style="padding: 10px 14px; color: #0f172a; font-weight: 600;">${escapeHtml(data.fullName)}</td></tr>
+                                <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 14px; font-weight: bold; color: #475569; background-color: #f8fafc;">Client Email:</td><td style="padding: 10px 14px;"><a href="mailto:${escapeHtml(data.email)}" style="color: #0284c7; text-decoration: none;">${escapeHtml(data.email)}</a></td></tr>
+                                <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 14px; font-weight: bold; color: #475569; background-color: #f8fafc;">Telephone:</td><td style="padding: 10px 14px; font-family: monospace;">${escapeHtml(data.phone || 'Not Provided')}</td></tr>
+                                <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 14px; font-weight: bold; color: #475569; background-color: #f8fafc;">Service Type:</td><td style="padding: 10px 14px;">${escapeHtml(data.taxType || data.service || 'General Inquiry')}</td></tr>
+                                <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 14px; font-weight: bold; color: #475569; background-color: #f8fafc;">Appointment Date:</td><td style="padding: 10px 14px; font-weight: bold; color: #0f172a;">${escapeHtml(data.bookingDate)}</td></tr>
+                                <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 14px; font-weight: bold; color: #475569; background-color: #f8fafc;">Time Slot:</td><td style="padding: 10px 14px; font-weight: bold; color: #0f172a;">${escapeHtml(data.bookingTime)}</td></tr>
+                                <tr><td style="padding: 10px 14px; font-weight: bold; color: #475569; background-color: #f8fafc;">Meeting Format:</td><td style="padding: 10px 14px; font-weight: bold; color: ${isTeams ? '#0284c7' : '#059669'};">${escapeHtml(data.meetingType)}</td></tr>
                             </table>
                             <div style="text-align: center; margin: 24px 0 10px 0;">
                                 <a href="https://www.fiscalx.ca/admin/" target="_blank" style="background-color: #059669; color: #ffffff; text-decoration: none; padding: 12px 26px; font-weight: bold; font-size: 14px; border-radius: 8px; display: inline-block;">Open Administrative CRM</a>
@@ -1493,13 +1517,13 @@ export const handler = async (event) => {
                                 <h2 style="color: #059669; margin: 0 0 4px 0; font-size: 20px;">FiscalX Professional Corporation</h2>
                                 <p style="font-size: 14px; color: #64748b; margin-top: 0;">Consultation Appointment Confirmed</p>
                                 <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 16px 0;">
-                                <p style="font-size: 15px; color: #334155;">Hello <strong>${data.fullName}</strong>,</p>
+                                <p style="font-size: 15px; color: #334155;">Hello <strong>${escapeHtml(data.fullName)}</strong>,</p>
                                 <p style="font-size: 14px; color: #475569; line-height: 1.5;">Your consultation appointment with Wasim Kadri, CPA has been successfully scheduled:</p>
                                 <table style="width: 100%; border-collapse: collapse; font-size: 14px; background-color: #ffffff; border-radius: 10px; overflow: hidden; border: 1px solid #e2e8f0; margin: 16px 0;">
-                                    <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 14px; font-weight: bold; color: #475569; width: 140px; background-color: #f8fafc;">Date:</td><td style="padding: 10px 14px; font-weight: bold; color: #0f172a;">${data.bookingDate}</td></tr>
-                                    <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 14px; font-weight: bold; color: #475569; background-color: #f8fafc;">Time:</td><td style="padding: 10px 14px; font-weight: bold; color: #0f172a;">${data.bookingTime}</td></tr>
-                                    <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 14px; font-weight: bold; color: #475569; background-color: #f8fafc;">Format:</td><td style="padding: 10px 14px; font-weight: bold; color: ${isTeams ? '#0284c7' : '#059669'};">${data.meetingType}</td></tr>
-                                    <tr><td style="padding: 10px 14px; font-weight: bold; color: #475569; background-color: #f8fafc;">Service:</td><td style="padding: 10px 14px;">${data.taxType || data.service || 'Tax & Accounting Consultation'}</td></tr>
+                                    <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 14px; font-weight: bold; color: #475569; width: 140px; background-color: #f8fafc;">Date:</td><td style="padding: 10px 14px; font-weight: bold; color: #0f172a;">${escapeHtml(data.bookingDate)}</td></tr>
+                                    <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 14px; font-weight: bold; color: #475569; background-color: #f8fafc;">Time:</td><td style="padding: 10px 14px; font-weight: bold; color: #0f172a;">${escapeHtml(data.bookingTime)}</td></tr>
+                                    <tr style="border-bottom: 1px solid #f1f5f9;"><td style="padding: 10px 14px; font-weight: bold; color: #475569; background-color: #f8fafc;">Format:</td><td style="padding: 10px 14px; font-weight: bold; color: ${isTeams ? '#0284c7' : '#059669'};">${escapeHtml(data.meetingType)}</td></tr>
+                                    <tr><td style="padding: 10px 14px; font-weight: bold; color: #475569; background-color: #f8fafc;">Service:</td><td style="padding: 10px 14px;">${escapeHtml(data.taxType || data.service || 'Tax & Accounting Consultation')}</td></tr>
                                 </table>
                                 ${isTeams ? `<p style="font-size: 13px; color: #1e3a8a; background-color: #eff6ff; padding: 12px; border-radius: 8px; border: 1px solid #bfdbfe; margin: 16px 0;">📹 <strong>Virtual Meeting:</strong> A Microsoft Teams video consultation has been scheduled. You can join directly from your calendar invite or email link at your scheduled time.</p>` : `<p style="font-size: 13px; color: #14532d; background-color: #f0fdf4; padding: 12px; border-radius: 8px; border: 1px solid #bbf7d0; margin: 16px 0;">🏢 <strong>In-Office Consultation:</strong> We look forward to meeting you at our offices: <strong>255 Duncan Mill Rd, Suite 206, North York, ON M3B 3H9</strong>.</p>`}
                                 <p style="font-size: 13px; color: #64748b; margin-top: 18px;">Need to modify your appointment? Reach our office directly at <a href="tel:16474509235" style="color: #059669; font-weight: bold;">(647) 450-9235</a> or reply to this email.</p>
@@ -1532,16 +1556,16 @@ export const handler = async (event) => {
             try {
                 const scanRes = await ddbDocClient.send(new ScanCommand({ TableName: TABLE_NAME, FilterExpression: "userEmail = :e AND #ts = :t", ExpressionAttributeNames: { "#ts": "timestamp" }, ExpressionAttributeValues: { ":e": String(data.clientEmail), ":t": String(data.timestamp) } }));
                 const msEventId = (scanRes.Items || [])[0]?.msEventId;
-                const accessToken = await getMsAccessToken();
+                const msAccessToken = await getMsAccessToken();
 
-                if (accessToken && msEventId) {
+                if (msAccessToken && msEventId) {
                     let [hours, minutes] = data.newTime.replace(" EST", "").trim().split(" ")[0].split(":").map(Number);
                     const ampm = data.newTime.replace(" EST", "").trim().split(" ")[1];
                     if (ampm === "PM" && hours !== 12) hours += 12; if (ampm === "AM" && hours === 12) hours = 0;
                     const endMinutes = minutes + 30; const endHours = endMinutes >= 60 ? hours + 1 : hours;
 
                     await fetch(`https://graph.microsoft.com/v1.0/me/events/${msEventId}`, {
-                        method: "PATCH", headers: { "Authorization": `Bearer ${accessToken}`, "Content-Type": "application/json" },
+                        method: "PATCH", headers: { "Authorization": `Bearer ${msAccessToken}`, "Content-Type": "application/json" },
                         body: JSON.stringify({
                             start: { dateTime: `${data.newDate}T${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:00`, timeZone: "Eastern Standard Time" },
                             end: { dateTime: `${data.newDate}T${endHours.toString().padStart(2, '0')}:${(endMinutes % 60).toString().padStart(2, '0')}:00`, timeZone: "Eastern Standard Time" }
@@ -1563,10 +1587,10 @@ export const handler = async (event) => {
             try {
                 const scanRes = await ddbDocClient.send(new ScanCommand({ TableName: TABLE_NAME, FilterExpression: "userEmail = :e AND #ts = :t", ExpressionAttributeNames: { "#ts": "timestamp" }, ExpressionAttributeValues: { ":e": String(data.clientEmail), ":t": String(data.timestamp) } }));
                 const msEventId = (scanRes.Items || [])[0]?.msEventId;
-                const accessToken = await getMsAccessToken();
+                const msAccessToken = await getMsAccessToken();
 
-                if (accessToken && msEventId) {
-                    await fetch(`https://graph.microsoft.com/v1.0/me/events/${msEventId}`, { method: "DELETE", headers: { "Authorization": `Bearer ${accessToken}` } });
+                if (msAccessToken && msEventId) {
+                    await fetch(`https://graph.microsoft.com/v1.0/me/events/${msEventId}`, { method: "DELETE", headers: { "Authorization": `Bearer ${msAccessToken}` } });
                 }
 
                 await ddbDocClient.send(new UpdateCommand({ TableName: TABLE_NAME, Key: { "userEmail": String(data.clientEmail), "timestamp": String(data.timestamp) }, UpdateExpression: "set bookingDate = :c", ExpressionAttributeValues: { ":c": "CANCELLED" } }));
@@ -1582,7 +1606,7 @@ export const handler = async (event) => {
 
             try {
                 const targetEmailClean = String(data.clientEmail).trim().toLowerCase();
-                const accessToken = await getMsAccessToken();
+                const msAccessToken = await getMsAccessToken();
 
                 if (data.timestamp) {
                     try { await ddbDocClient.send(new DeleteCommand({ TableName: TABLE_NAME, Key: { "userEmail": String(data.clientEmail), "timestamp": String(data.timestamp) } })); } catch (e) { }
@@ -1592,8 +1616,8 @@ export const handler = async (event) => {
                 const matchingItems = (scanRes.Items || []).filter(item => String(item.userEmail || "").trim().toLowerCase() === targetEmailClean);
 
                 for (const item of matchingItems) {
-                    if (item.msEventId && accessToken) {
-                        try { await fetch(`https://graph.microsoft.com/v1.0/me/events/${item.msEventId}`, { method: "DELETE", headers: { "Authorization": `Bearer ${accessToken}` } }); } catch (e) { }
+                    if (item.msEventId && msAccessToken) {
+                        try { await fetch(`https://graph.microsoft.com/v1.0/me/events/${item.msEventId}`, { method: "DELETE", headers: { "Authorization": `Bearer ${msAccessToken}` } }); } catch (e) { }
                     }
                     await ddbDocClient.send(new DeleteCommand({ TableName: TABLE_NAME, Key: { "userEmail": item.userEmail, "timestamp": item.timestamp } }));
                 }
@@ -1929,10 +1953,10 @@ Always close your responses by asking if they would like the link to book a cons
                     <p style="font-size: 14px; color: #64748b; margin-top: 0;">New Consultation Request Received</p>
                     <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 20px 0;">
                     <table style="width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 14px; background-color: #ffffff; border-radius: 8px; border: 1px solid #e2e8f0;">
-                        <tr><td style="padding: 12px; font-weight: bold; width: 140px; border-bottom: 1px solid #e2e8f0; background-color: #f1f5f9;">Name:</td><td style="padding: 12px; border-bottom: 1px solid #e2e8f0;">${fullName}</td></tr>
-                        <tr><td style="padding: 12px; font-weight: bold; border-bottom: 1px solid #e2e8f0; background-color: #f1f5f9;">Email:</td><td style="padding: 12px; border-bottom: 1px solid #e2e8f0;">${email}</td></tr>
-                        <tr><td style="padding: 12px; font-weight: bold; border-bottom: 1px solid #e2e8f0; background-color: #f1f5f9;">Service:</td><td style="padding: 12px; border-bottom: 1px solid #e2e8f0;">${service}</td></tr>
-                        <tr><td style="padding: 12px; font-weight: bold; background-color: #f1f5f9;">Message:</td><td style="padding: 12px;">${message}</td></tr>
+                        <tr><td style="padding: 12px; font-weight: bold; width: 140px; border-bottom: 1px solid #e2e8f0; background-color: #f1f5f9;">Name:</td><td style="padding: 12px; border-bottom: 1px solid #e2e8f0;">${escapeHtml(fullName)}</td></tr>
+                        <tr><td style="padding: 12px; font-weight: bold; border-bottom: 1px solid #e2e8f0; background-color: #f1f5f9;">Email:</td><td style="padding: 12px; border-bottom: 1px solid #e2e8f0;">${escapeHtml(email)}</td></tr>
+                        <tr><td style="padding: 12px; font-weight: bold; border-bottom: 1px solid #e2e8f0; background-color: #f1f5f9;">Service:</td><td style="padding: 12px; border-bottom: 1px solid #e2e8f0;">${escapeHtml(service)}</td></tr>
+                        <tr><td style="padding: 12px; font-weight: bold; background-color: #f1f5f9;">Message:</td><td style="padding: 12px;">${escapeHtml(message)}</td></tr>
                     </table>
                 </div>
             `;
