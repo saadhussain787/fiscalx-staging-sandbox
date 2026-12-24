@@ -456,7 +456,7 @@
     const COGNITO_REGION = "ca-central-1";
     const API_URL = "https://85hyx9ie7d.execute-api.ca-central-1.amazonaws.com/prod/Contact";
 
-    /* M */icrosoft Client ID for OAuth
+    // Microsoft Client ID for OAuth
     const MS_CLIENT_ID = "359dc7f8-359d-47ab-abcf-c0129559aacb";
 
     const loginScreen = document.getElementById('admin-login-screen');
@@ -494,7 +494,7 @@
       if (token && email && groups.includes('Staff')) { showCRM(email); } else if (token) { showLogin(); }
     });
 
-    /* M */icrosoft OAuth Redirection Logic
+    // Microsoft OAuth Redirection Logic
     function connectMicrosoft() {
       const redirectUri = encodeURIComponent("https://www.fiscalx.ca/admin/");
       const scope = encodeURIComponent("offline_access Calendars.ReadWrite Mail.Send User.Read");
@@ -502,12 +502,12 @@
       window.location.href = authUrl;
     }
 
-    /* Q */uickBooks OAuth Redirection Logic
+    // QuickBooks OAuth Redirection Logic
     function connectQuickBooks() {
       const scope = encodeURIComponent("com.intuit.quickbooks.accounting");
       const state = "fiscalx_qbo_auth";
 
-      /* D */ynamically build redirectUri so it matches your active browser address perfectly!
+      // Dynamically build redirectUri so it matches your active browser address perfectly!
       const redirectUri = encodeURIComponent(window.location.origin + "/admin/");
 
       const authUrl = `https://appcenter.intuit.com/connect/oauth2?client_id=ABpC4zd9xPXxZkN9AgXd8mGM2EvvT1Uiw1bt9BvUJHBRxvoXex&response_type=code&scope=${scope}&redirect_uri=${redirectUri}&state=${state}`;
@@ -685,18 +685,18 @@
 
         const borderClass = client.hasNewActivity ? 'border-amber-500/40 shadow-lg shadow-amber-500/5' : 'border-white/5 hover:border-teal-500/50';
 
-        /* NEW ASSIGNEE BADGE: S */hows the staff member's name
+        // NEW ASSIGNEE BADGE: Shows the staff member's name
         const assigneeBadge = client.assignedTo && client.assignedTo !== "Unassigned"
           ? `<span class="text-[9px] font-bold text-purple-400 bg-purple-500/10 border border-purple-500/20 px-1.5 py-0.5 rounded ml-2" title="${client.assignedTo}"><svg class="w-3 h-3 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" /></svg>${client.assignedTo.split('@')[0]}</span>`
           : '';
 
-        /* L */ast Updated Logic
+        // Last Updated Logic
         const updatedDate = new Date(client.lastUpdated || client.timestamp);
         const diffHours = Math.round((new Date() - updatedDate) / 3600000);
         const timeAgoStr = diffHours < 24 ? (diffHours === 0 ? "Just now" : `${diffHours}h ago`) : updatedDate.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
         const lastUpdatedBadge = `<div class="text-[9px] text-slate-400 mt-0.5 text-right" title="${updatedDate.toLocaleString()}">↻ Updated: ${timeAgoStr}</div>`;
 
-        /* L */ast File Added Logic
+        // Last File Added Logic
         let lastFileStr = "";
         if (client.uploadedFiles && client.uploadedFiles.length > 0) {
             const filesWithDates = client.uploadedFiles.filter(f => f.uploadedAt).sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
@@ -792,7 +792,7 @@
       let newestFileTimestamp = 0;
       const fileListDiv = document.getElementById('modal-file-list'); fileListDiv.innerHTML = "";
       if (client.uploadedFiles && client.uploadedFiles.length > 0) {
-        /* S */ort files by true date (if available) or parsed timestamp so newest is on top
+        // Sort files by true date (if available) or parsed timestamp so newest is on top
         const sortedFiles = [...client.uploadedFiles].sort((a, b) => {
            const timeA = a.uploadedAt ? new Date(a.uploadedAt).getTime() : parseInt(a.fileKey.split('/').pop().split('-')[0]) || 0;
            const timeB = b.uploadedAt ? new Date(b.uploadedAt).getTime() : parseInt(b.fileKey.split('/').pop().split('-')[0]) || 0;
@@ -827,7 +827,7 @@
         finalDeliverablesBox.classList.add('hidden');
       }
 
-      /* H */ide Delete button if client is in Completed column
+      // Hide Delete button if client is in Completed column
       const deleteBtn = document.getElementById('btn-delete-card');
       if (deleteBtn) {
         if (client.campaignStatus === 'Completed') {
@@ -1134,7 +1134,8 @@
 
     /* ==============================================================
     /* QUICKBOOKS CASH RECOVERY LOGIC */
-    // ============================================================== */async function fetchAndRenderInvoices() {
+    // ==============================================================
+    async function fetchAndRenderInvoices() {
       const adminEmail = localStorage.getItem('admin_email');
       if (!adminEmail) return;
 
@@ -1161,7 +1162,7 @@
             return;
           }
 
-          /* S */ort invoices from oldest to youngest (ascending by DueDate)
+          // Sort invoices from oldest to youngest (ascending by DueDate)
           invoices.sort((a, b) => {
             const dateA = a.DueDate ? new Date(a.DueDate).getTime() : Date.now();
             const dateB = b.DueDate ? new Date(b.DueDate).getTime() : Date.now();
@@ -1183,10 +1184,10 @@
             const customerPhone = inv.PrimaryPhone ? inv.PrimaryPhone.FreeFormNumber : "";
             const safeName = customerName.replace(/'/g, "\\'");
 
-            /* THE MEMORY: R */ead the ledger data injected by our backend
+            // THE MEMORY: Read the ledger data injected by our backend
             const ledger = inv._ledger || { escalationLevel: 0, lastContactDate: "Never", isPaused: false };
 
-            /* C */heck if eligible for commission (Level 1: >= 30 days past due OR already escalated)
+            // Check if eligible for commission (Level 1: >= 30 days past due OR already escalated)
             let isCommissionable = ledger.escalationLevel > 0;
             if (!isCommissionable && dueDate !== "N/A") {
               const today = new Date();
@@ -1252,7 +1253,8 @@
 
     /* ==============================================================
     /* ACTION: DOWNLOAD DETAILED COMMISSION REPORT */
-    // ============================================================== */window.downloadDetailedReport = async function (btnElement) {
+    // ==============================================================
+    window.downloadDetailedReport = async function (btnElement) {
       const adminEmail = localStorage.getItem('admin_email');
       if (!adminEmail) return;
 
@@ -1278,10 +1280,10 @@
           if (reportData.length === 0 && openReportData.length === 0) {
             alert("No escalated invoices found (neither open nor closed) meeting the >30 days criteria.");
           } else {
-            /* C */reate a new Excel Workbook
+            // Create a new Excel Workbook
             const wb = XLSX.utils.book_new();
 
-            /* T */ab 1: Closed Invoices
+            // Tab 1: Closed Invoices
             if (reportData.length > 0) {
               const closedHeaders = ["Invoice Number", "Customer Name", "Date Generated", "Date Closed", "Days to Close", "Total Amount (CAD)", "Commission Earned (CAD)"];
               const closedRows = [closedHeaders];
@@ -1292,7 +1294,7 @@
               XLSX.utils.book_append_sheet(wb, wsClosed, "Closed Invoices");
             }
 
-            /* T */ab 2: Open Invoices (>30 Days Late)
+            // Tab 2: Open Invoices (>30 Days Late)
             if (openReportData.length > 0) {
               const openHeaders = ["Invoice Number", "Customer Name", "Date Generated", "Due Date", "Days Overdue", "Amount Remaining (CAD)", "Estimated Commission (CAD)"];
               const openRows = [openHeaders];
@@ -1303,7 +1305,7 @@
               XLSX.utils.book_append_sheet(wb, wsOpen, "Open (>30 Days Late)");
             }
 
-            /* G */enerate and Download Excel File
+            // Generate and Download Excel File
             const fileName = `FiscalX_Detailed_Commission_Report_${new Date().toISOString().split('T')[0]}.xlsx`;
             XLSX.writeFile(wb, fileName);
           }
@@ -1320,7 +1322,8 @@
 
     /* ==============================================================
     /* ACTION: GENERATE COMMISSION REPORT & RESET METER */
-    // ============================================================== */window.generateCommissionReport = async function (btnElement) {
+    // ==============================================================
+    window.generateCommissionReport = async function (btnElement) {
       const adminEmail = localStorage.getItem('admin_email');
       if (!adminEmail) return;
 
@@ -1367,7 +1370,8 @@
 
     /* ==============================================================
     /* ACTION T: SEND REMINDER EMAIL FUNCTION */
-    // ============================================================== */window.sendQboReminderEmail = async function (customerEmail, customerName, balance, docNumber, btnElement) {
+    // ==============================================================
+    window.sendQboReminderEmail = async function (customerEmail, customerName, balance, docNumber, btnElement) {
       if (!customerEmail) {
         alert("Error: This client does not have an email address saved in QuickBooks.");
         return;
@@ -1414,7 +1418,8 @@
 
     /* ==============================================================
     /* ACTION U: SEND REMINDER SMS FUNCTION (1-CLICK PRODUCTION MODE) */
-    // ============================================================== */window.sendQboSmsReminder = async function (customerPhone, customerName, balance, docNumber, btnElement) {
+    // ==============================================================
+    window.sendQboSmsReminder = async function (customerPhone, customerName, balance, docNumber, btnElement) {
       if (!customerPhone) {
         alert(`Error: ${customerName} does not have a phone number saved in QuickBooks.`);
         return;
@@ -1461,7 +1466,8 @@
 
     /* ==============================================================
     /* ACTION V: TOGGLE INVOICE KILL SWITCH (PAUSE AUTOMATION) */
-    // ============================================================== */window.toggleInvoicePause = async function (docNumber, isCurrentlyPaused, btnElement) {
+    // ==============================================================
+    window.toggleInvoicePause = async function (docNumber, isCurrentlyPaused, btnElement) {
       const adminEmail = localStorage.getItem('admin_email');
       if (!adminEmail) return;
 
@@ -1482,7 +1488,7 @@
 
         const result = await response.json();
         if (response.ok && result.status === 'SUCCESS') {
-          /* I */nstantly re-fetch the invoices to reflect the new visual state
+          // Instantly re-fetch the invoices to reflect the new visual state
           fetchAndRenderInvoices();
         } else {
           alert("Error updating automation status: " + (result.message || "Server error"));
